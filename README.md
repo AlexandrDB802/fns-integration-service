@@ -346,6 +346,5 @@ ORDER BY created_at, id;
   по заявленному ИНН и `GET /api/users/by-id/{user_id}`.
 - Трактовка лимитов и все архитектурные решения зафиксированы в
   `docs/architecture_decisions.md` (ADR).
-- Прогресс по требованиям — в `docs/requirements_checklist.md`.
 - Структура: `app/` (api, services, soap, queue, db), `migrations/`, `tests/`,
   `tools/` (мини-эмулятор), `docs/`.
