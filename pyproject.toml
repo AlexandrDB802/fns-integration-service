@@ -1,0 +1,4 @@
+[tool.ruff]
+# ТЗ: Python 3.10+ — не предлагаем возможности из 3.11+ (например, datetime.UTC)
+target-version = "py310"
+line-length = 100

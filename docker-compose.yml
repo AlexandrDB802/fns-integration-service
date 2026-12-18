@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: fns
+      POSTGRES_PASSWORD: fns
+      POSTGRES_DB: fns
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fns -d fns"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://fns:fns@db:5432/fns
+      # Если SOAP_URL задан в .env / окружении — используется он (реальный эмулятор ФНС),
+      # иначе — встроенный демо-эмулятор из этого же compose-файла.
+      SOAP_URL: ${SOAP_URL:-http://emulator:19191/soap}
+    # доступ к эмулятору, запущенному на хосте (SOAP_URL=http://host.docker.internal:19191/soap):
+    # на macOS/Windows работает и так, на Linux без этой строки host.docker.internal не резолвится
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      emulator:
+        condition: service_started
+
+  emulator:
+    build: .
+    command: ["uvicorn", "tools.fake_fns:app", "--host", "0.0.0.0", "--port", "19191"]
+    environment:
+      # Первое чтение каждого сообщения и первый запрос статуса завершаются успешно.
+      MESSAGE_POLLS_TO_COMPLETE: ${MESSAGE_POLLS_TO_COMPLETE:-1}
+      STATUS_POLLS_TO_COMPLETE: ${STATUS_POLLS_TO_COMPLETE:-1}
+      UNREGISTERED_PHONE: ${UNREGISTERED_PHONE:-}
+    ports:
+      - "19191:19191"
+
+volumes:
+  pgdata:

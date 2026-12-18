@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetMessageResponse xmlns="urn://x-artefacts-gnivc-ru/inplat/servin/OpenApiAsyncMessageConsumerService/types/1.0"><ProcessingStatus>COMPLETED</ProcessingStatus><Message><SmzPlatformError xmlns="urn://x-artefacts-gnivc-ru/ais3/SMZ/SmzPartnersIntegrationService/types/1.0"><Code>TAXPAYER_NOT_FOUND</Code><Message>Самозанятый с таким телефоном не зарегистрирован</Message></SmzPlatformError></Message></GetMessageResponse></soap:Body></soap:Envelope>
