@@ -15,6 +15,5 @@ async def wait_for_status(app, user_id: int, statuses: set[str], timeout: float 
                 return user
         await asyncio.sleep(0.02)
     raise AssertionError(
-        f"Статус из {sorted(statuses)} не достигнут за {timeout} с "
-        f"(последний: {last_status})"
+        f"Статус из {sorted(statuses)} не достигнут за {timeout} с (последний: {last_status})"
     )

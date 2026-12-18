@@ -23,9 +23,7 @@ def user_job_key(user_id: int) -> str:
 
 
 class TaskRunner:
-    def __init__(
-        self, db: Database, settings: Settings, bind_service: BindService
-    ) -> None:
+    def __init__(self, db: Database, settings: Settings, bind_service: BindService) -> None:
         self._db = db
         self._settings = settings
         self._bind_service = bind_service
@@ -41,13 +39,9 @@ class TaskRunner:
     async def start(self) -> None:
         for index in range(max(1, self._settings.queue_workers)):
             self._tasks.append(
-                asyncio.create_task(
-                    self.queue.worker(), name=f"queue-worker-{index}"
-                )
+                asyncio.create_task(self.queue.worker(), name=f"queue-worker-{index}")
             )
-        self._tasks.append(
-            asyncio.create_task(self._scanner_loop(), name="db-scanner")
-        )
+        self._tasks.append(asyncio.create_task(self._scanner_loop(), name="db-scanner"))
 
     async def stop(self) -> None:
         for task in self._tasks:

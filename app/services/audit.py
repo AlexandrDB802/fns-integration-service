@@ -19,6 +19,7 @@ class AuditService:
         http_status: int | None = None,
         soap_status: str | None = None,
         error_text: str | None = None,
+        retry_at: str | None = None,
     ) -> int:
         return await repo.insert_audit_entry(
             self._db,
@@ -30,4 +31,5 @@ class AuditService:
             http_status=http_status,
             soap_status=soap_status,
             error_text=error_text,
+            retry_at=retry_at,
         )

@@ -10,7 +10,13 @@ def _to_user_response(user: dict) -> UserResponse:
     return UserResponse(
         id=user["id"],
         fio=user["fio"],
+        requested_inn=user["requested_inn"],
         inn=user["inn"],
+        inn_mismatch=(
+            user["inn"] is not None
+            and user["requested_inn"] is not None
+            and user["inn"] != user["requested_inn"]
+        ),
         phone=user["phone"],
         status=user["status"],
         permissions=list(user["permissions"] or []),
@@ -22,22 +28,34 @@ def _to_user_response(user: dict) -> UserResponse:
     )
 
 
-@router.post("/users/bind", status_code=202, response_model=UserResponse)
+@router.post(
+    "/users/bind",
+    status_code=202,
+    response_model=UserResponse,
+    responses={409: {"description": "Для этого телефона уже есть другая активная заявка"}},
+)
 async def bind_user(payload: BindRequest, request: Request, response: Response) -> UserResponse:
     """Запуск привязки: ответ 202 сразу, сценарий уходит в фон."""
     db = request.app.state.db
     runner = request.app.state.runner
-    user_id = await repo.create_user(
+    user, created = await repo.get_or_create_active_user(
         db,
         fio=payload.fio,
-        inn=None,  # ИНН заполняется только после успешного ответа SOAP (ТЗ)
+        requested_inn=payload.inn,
         phone=payload.phone,
         permissions=payload.permissions,
     )
-    user = await repo.get_user(db, user_id)
-    assert user is not None
-    # put_nowait выполняется в том же event loop, что и сканер и воркеры.
-    runner.schedule_user(user_id)
+    user_id = user["id"]
+    if created:
+        runner.schedule_user(user_id)
+    elif (
+        user["fio"] != payload.fio
+        or user["requested_inn"] != payload.inn
+        or set(user["permissions"]) != set(payload.permissions)
+    ):
+        raise HTTPException(
+            status_code=409, detail="Для этого телефона уже есть другая активная заявка"
+        )
     response.headers["Location"] = request.url_for("get_user_by_id", user_id=user_id).path
     return _to_user_response(user)
 
@@ -53,13 +71,8 @@ async def get_user_by_id(user_id: int, request: Request) -> UserResponse:
 
 @router.get("/users/{inn}", response_model=UserResponse)
 async def get_user(inn: str, request: Request) -> UserResponse:
+    """Последняя заявка по ИНН ФНС или, до подтверждения, по ИНН из POST."""
     user = await repo.get_user_by_inn(request.app.state.db, inn)
     if user is None:
-        raise HTTPException(
-            status_code=404,
-            detail=(
-                f"Пользователь с ИНН {inn} не найден "
-                "(ИНН подтверждается после успешного ответа SOAP)"
-            ),
-        )
+        raise HTTPException(status_code=404, detail="Заявка по этому ИНН не найдена")
     return _to_user_response(user)

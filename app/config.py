@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,9 +11,7 @@ class Settings(BaseSettings):
     только через переменные окружения / локальный .env (требование ТЗ).
     """
 
-    model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", extra="ignore"
-    )
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "fns-integration-service"
     database_url: str = "sqlite+aiosqlite:///./app.db"
@@ -30,6 +29,7 @@ class Settings(BaseSettings):
     queue_workers: int = 1
 
     max_attempts: int = 10
+    max_rate_limit_hits: int = Field(default=20, ge=1)
     retry_base_seconds: float = 15.0
     retry_max_seconds: float = 300.0
 
